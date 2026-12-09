@@ -1,7 +1,7 @@
 # Format guide — to-full-markdown
 
-Non-binding default extractors + per-format gotchas. These are STARTING
-SUGGESTIONS, not a mandate — verify the current API via a context7-style
+Non-binding default extractors + per-format gotchas. These are starting
+suggestions, not a mandate — verify the current API via a context7-style
 doc-fetch skill (Step 2) before writing the extractor, and override per-file
 when something better fits. All libraries below are uv-installable pure
 Python (no system packages), so `uv run --with <libs>` works out of the box
@@ -25,7 +25,7 @@ For each in-scope format: default library → what to extract → gotchas.
 - **Extract:** text in reading order, headings (infer from font size via
   `page.get_text("dict")`), links, images (to assets/), tables, metadata
   (`doc.metadata`).
-- **Gotchas:** scanned/image-only pages have NO extractable text — detect
+- **Gotchas:** scanned/image-only pages have no extractable text — detect
   (`page.get_text()` empty) and OCR via `pytesseract` if tesseract is
   present (else ask the user). Multi-column layouts misorder text — use
   `get_text("blocks")` sorted by coordinates. Form fields (`doc.is_form_pdf`)
@@ -97,7 +97,7 @@ For each in-scope format: default library → what to extract → gotchas.
   (title/author/dates) into front-matter.
 - **Gotchas:** OCR needs the `tesseract` BINARY (not uv-installable). If
   missing, recommend installing it or proceeding with just the image
-  reference + EXIF, and ASK the user. If the image is a photo with no text,
+  reference + EXIF, and ask the user. If the image is a photo with no text,
   OCR yields nothing — note `ocr: n/a`.
 
 ## Deferred formats (best-effort + flag, or stop)

@@ -6,9 +6,9 @@ compatibility: Requires uv. OCR of scanned/image-only PDFs and images requires t
 
 Convert one source document into one detail-preserving Markdown file. The
 goal is **semantic fidelity**: every piece of *meaning* in the source ends
-up in the output, and only cosmetic formatting is dropped. This is NOT a
-fire-and-forget converter — it is interactive: you recommend, then ask the
-user before any heavy action, and you verify completeness before stopping.
+up in the output, and only cosmetic formatting is dropped. The conversion is
+interactive: you recommend, then ask the user before any heavy action, and
+you verify completeness before stopping.
 
 The output is always: one `<stem>.md` file + a sibling `<stem>.assets/`
 folder for extracted images/attachments, plus YAML front-matter and a
@@ -98,7 +98,7 @@ Extraction precedence:
 2. Else if an environment skill fetches current library docs (context7-style) → use it to verify the API of the library you'll use, then write an ad-hoc extractor from the defaults in `references/format-guide.md`.
 3. Else → fall back to `references/format-guide.md` defaults + your own ad-hoc extractor.
 
-Form a recommendation, then **PAUSE AND ASK THE USER** (state your recommendation, then wait) before:
+Form a recommendation, then stop and ask the user (state your recommendation, then wait) before:
 - installing any system package or doing a heavy download;
 - choosing between tools with a real fidelity/speed tradeoff;
 - proceeding with a format you can't confidently handle.
@@ -109,8 +109,8 @@ the choice in Conversion notes.
 → Load `references/format-guide.md` now for per-format default suggestions + gotchas.
 
 ### Step 3 — Write & run an ad-hoc extractor
-Write a PEP-723 inline-deps Python script and run it with `uv run` (NEVER
-`pip install`, NEVER system Python). The script MUST:
+Write a PEP-723 inline-deps Python script and run it with `uv run`, not
+`pip install` or system Python. The script must:
 - be non-interactive (all input via CLI args);
 - emit TWO artifacts to a working dir: `rough.md` (mechanically extracted content) and `manifest.json` (counts + list of every element type found — sections, tables, images, footnotes, comments, metadata, links — plus a `dropped` list of source elements it couldn't represent);
 - print progress to stderr, structured data to stdout.
@@ -119,7 +119,7 @@ Write a PEP-723 inline-deps Python script and run it with `uv run` (NEVER
 Using `rough.md` + `manifest.json`, apply the completeness contract: clean the
 heading hierarchy, decide which formatting carries meaning, assemble the final
 `<stem>.md`, extract images into a sibling `<stem>.assets/` folder referenced
-by relative paths (NEVER inline base64), and write the YAML front-matter and
+by relative paths (no inline base64), and write the YAML front-matter and
 the trailing `## Conversion notes` from the manifest.
 
 ### Step 5 — Self-check
@@ -134,9 +134,9 @@ of Conversion notes, and any caveats (e.g. OCR skipped).
 
 ## Gotchas
 
-- **`markitdown` is a summarizing converter** — it drops comments, footnotes, document metadata, and image detail, and flattens table nuance. Use it ONLY as the fallback for deferred/unknown formats, never as the primary for in-scope formats (it violates the completeness contract).
-- **`tesseract` is often not installed.** For scanned/image-only PDFs or images with embedded text, detect it; if missing, recommend (install tesseract OR proceed text-only) and ASK the user — don't silently skip and don't silently install.
-- **DOCX comments / footnotes / track-changes are NOT exposed by `python-docx`.** Parse the raw OOXML (`word/comments.xml`, `word/footnotes.xml`, `word/document.xml` looking for `w:ins` / `w:del`) to recover them.
+- **`markitdown` is a summarizing converter** — it drops comments, footnotes, document metadata, and image detail, and flattens table nuance. Use it only as the fallback for deferred/unknown formats, never as the primary for in-scope formats (it violates the completeness contract).
+- **`tesseract` is often not installed.** For scanned/image-only PDFs or images with embedded text, detect it; if missing, recommend installing tesseract or proceeding text-only, and ask the user before doing either.
+- **DOCX comments / footnotes / track-changes are not exposed by `python-docx`.** Parse the raw OOXML (`word/comments.xml`, `word/footnotes.xml`, `word/document.xml` looking for `w:ins` / `w:del`) to recover them.
 - **PDF tables:** prefer `pdfplumber` over PyMuPDF for complex/ruled tables; use PyMuPDF (`import fitz`) for text, links, images, metadata.
 - **XLSX:** open with `openpyxl.load_workbook(path, data_only=False)` to capture formulas as text; record merged-cell ranges; include every sheet by name.
 - **PPTX:** speaker notes live in `slide.notes_slide.notes_text_frame`, separate from slide body text — don't miss them.

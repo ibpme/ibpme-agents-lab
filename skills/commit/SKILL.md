@@ -15,8 +15,6 @@ Create well-formatted git commits following conventional commit standards.
 
 ## Commit Workflow
 
-Follow this sequence. Do not skip steps.
-
 1. Inspect changes:
    a. Run `git diff --staged --stat`.
    b. If nothing is staged, inform the user and fall back to unstaged changes: run `git diff --stat`.
@@ -89,9 +87,8 @@ The subject line is fragile. Follow these rules exactly.
 
 ## Gotchas
 
-- **Past-tense slips**: Agents frequently write "added" or "fixed" in subjects. Always correct to imperative "add" / "fix".
 - **Empty scope**: Do not write `feat(): description`. Either pick a scope or omit the parentheses completely.
-- **Line length**: The agent will almost always exceed 50/72 chars unless explicitly checked. Count characters or estimate visually.
+- **Line length**: Count the characters of the subject and each body line against the 50/72 limits; do not estimate.
 - **Periods in subject**: Never end the subject description with a period.
 - **Body verbosity**: If the diff is trivial (e.g., single file, obvious change), do not add a body. The subject should stand alone.
 - **AI attribution**: Some agents or commit tooling append attribution automatically. Never include it. Use an explicit commit message and verify the resulting commit with `git log -1 --format=%B`; if AI attribution appears, amend the commit immediately to remove it.
