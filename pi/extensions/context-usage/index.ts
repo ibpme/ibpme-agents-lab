@@ -70,18 +70,27 @@ class ContextUsageEditor extends CustomEditor {
 }
 
 export default function contextUsage(pi: ExtensionAPI): void {
-  let snapshot: ContextSnapshot = { percent: undefined, tokens: undefined, capacity: 0 };
+  let cached: { leafId: string | null; snapshot: ContextSnapshot } | undefined;
   let editor: ContextUsageEditor | undefined;
   let factory: EditorFactory | undefined;
 
-  function refresh(_event: unknown, ctx: ExtensionContext): void {
-    if (ctx.mode !== "tui" || !factory || ctx.ui.getEditorComponent() !== factory) return;
+  function readSnapshot(ctx: ExtensionContext): ContextSnapshot {
+    // Pi can append the message after dispatching message_end.
+    const leafId = ctx.sessionManager.getLeafId();
+    if (cached?.leafId === leafId) return cached.snapshot;
     const usage = ctx.getContextUsage();
-    snapshot = {
+    const snapshot = {
       percent: usage?.percent,
       tokens: usage?.tokens,
       capacity: usage?.contextWindow ?? ctx.model?.contextWindow ?? 0,
     };
+    cached = { leafId, snapshot };
+    return snapshot;
+  }
+
+  function refresh(_event: unknown, ctx: ExtensionContext): void {
+    if (ctx.mode !== "tui" || !factory || ctx.ui.getEditorComponent() !== factory) return;
+    cached = undefined;
     editor?.refresh();
   }
 
@@ -92,7 +101,7 @@ export default function contextUsage(pi: ExtensionAPI): void {
       return;
     }
     factory = (tui, theme, keybindings) => {
-      editor = new ContextUsageEditor(tui, theme, keybindings, () => snapshot, () => ctx.ui.theme);
+      editor = new ContextUsageEditor(tui, theme, keybindings, () => readSnapshot(ctx), () => ctx.ui.theme);
       return editor;
     };
     ctx.ui.setEditorComponent(factory);
@@ -108,6 +117,6 @@ export default function contextUsage(pi: ExtensionAPI): void {
     if (ctx.mode === "tui" && factory && ctx.ui.getEditorComponent() === factory) ctx.ui.setEditorComponent(undefined);
     factory = undefined;
     editor = undefined;
-    snapshot = { percent: undefined, tokens: undefined, capacity: 0 };
+    cached = undefined;
   });
 }

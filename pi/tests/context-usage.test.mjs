@@ -11,9 +11,11 @@ function setup(mode = "tui", existingFactory) {
 	const editorTheme = { borderColor: (text) => text };
 	let factory = existingFactory;
 	let editor;
+	const session = { leafId: null };
 	const ctx = {
 		mode,
 		model: { contextWindow: 272000 },
+		sessionManager: { getLeafId: () => session.leafId },
 		getContextUsage: () => ({ percent: 45, tokens: 122400, contextWindow: 272000 }),
 		get ui() {
 			assert.equal(mode, "tui", "non-TUI modes must not access terminal UI");
@@ -31,6 +33,7 @@ function setup(mode = "tui", existingFactory) {
 	const host = registerExtension(contextUsage);
 	return {
 		ctx,
+		session,
 		paints,
 		notices,
 		getFactory: () => factory,
@@ -96,6 +99,25 @@ for (const event of ["message_end", "turn_end", "agent_settled", "session_tree",
 		assert.ok(h.border().endsWith(" [███ ] 75% 204k/272k ──"));
 	});
 }
+
+test("the next render picks up a message persisted after message_end", async () => {
+	const h = setup();
+	let reads = 0;
+	h.ctx.getContextUsage = () => {
+		reads++;
+		return h.session.leafId
+			? { percent: 25, tokens: 68000, contextWindow: 272000 }
+			: { percent: 0, tokens: 0, contextWindow: 272000 };
+	};
+	await h.fire("session_start");
+	await h.fire("message_end");
+	assert.ok(h.border().endsWith(" [    ] 0% 0/272k ──"));
+	h.session.leafId = "assistant-entry";
+	assert.ok(h.border().endsWith(" [█   ] 25% 68k/272k ──"));
+	const readsAfterAppend = reads;
+	h.border();
+	assert.equal(reads, readsAfterAppend, "redraws on the same session leaf reuse the estimate");
+});
 
 test("shutdown clears the context editor and is idempotent", async () => {
 	const h = setup();
